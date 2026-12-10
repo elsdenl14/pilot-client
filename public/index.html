@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#14253f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
@@ -18,34 +18,7 @@
 <main id="main" class="wrap" aria-live="polite">
   <section id="stLoading" class="card center" hidden><div class="spin" aria-hidden="true"></div><p>Chargement…</p></section>
 
-  <section id="stAuth" class="card center" hidden>
-    <h1 id="authTitle">Connexion</h1>
-    <p class="mut" id="authSub">Accédez à vos devis, factures, chantiers et documents.</p>
-    <div class="tabs" role="tablist" aria-label="Connexion ou création de compte">
-      <button type="button" role="tab" id="tabIn" aria-selected="true" data-mode="in">Me connecter</button>
-      <button type="button" role="tab" id="tabUp" aria-selected="false" data-mode="up">Créer mon compte</button>
-    </div>
-    <form id="authForm" class="stack" novalidate>
-      <label for="aMail">Adresse e-mail</label>
-      <input id="aMail" name="email" type="email" autocomplete="username" required>
-      <label for="aPass">Mot de passe</label>
-      <input id="aPass" name="password" type="password" autocomplete="current-password" minlength="8" required>
-      <p class="hint" id="aHint" hidden>8 caractères minimum. Utilisez l'adresse e-mail que votre entreprise a pour vous : c'est elle qui relie votre compte à vos documents.</p>
-      <button class="btn" type="submit" id="aSubmit">Me connecter</button>
-      <button class="lk" type="button" id="forgotBtn">Mot de passe oublié ?</button>
-      <p id="aMsg" class="msg" role="status" hidden></p>
-    </form>
-  </section>
 
-  <section id="stReset" class="card center" hidden>
-    <h1>Nouveau mot de passe</h1>
-    <form id="resetForm" class="stack" novalidate>
-      <label for="rPass">Choisissez un nouveau mot de passe</label>
-      <input id="rPass" type="password" autocomplete="new-password" minlength="8" required>
-      <button class="btn" type="submit">Enregistrer</button>
-      <p id="rMsg" class="msg" role="status" hidden></p>
-    </form>
-  </section>
 
   <section id="stError" class="card center" hidden>
     <h1 id="errTitle">Un problème est survenu</h1>
@@ -62,7 +35,7 @@
   </div>
 </main>
 <footer class="wrap foot"><p>Espace client fourni avec Pilot. Vous ne voyez que les informations que chaque entreprise a choisi de partager avec vous.</p></footer>
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3" defer></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4" defer></script>
 </body>
 </html>

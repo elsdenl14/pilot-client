@@ -1,4 +1,5 @@
-/* Espace client Pilot : compte client (e-mail + mot de passe, Supabase Auth) puis tableau de bord multi-entreprises.
+/* Espace client Pilot : tableau de bord multi-entreprises. La connexion et l'inscription se font sur le site principal (loginUrl) ;
+   ce site reçoit la session dans le fragment d'adresse (#…) puis redirige vers la connexion s'il n'y a pas de session.
    Aucune bibliothèque : appels REST directs. Toute valeur affichée passe par textContent. La session est gardée dans le
    navigateur (localStorage) tant que le client ne se déconnecte pas. */
 (function () {
@@ -8,11 +9,10 @@
   var base = (CFG.supabaseUrl || "").replace(/\/$/, "");
   var eur = function (n) { return new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(Number(n) || 0); };
   var day = function (d) { if (!d) return ""; var x = new Date(String(d).slice(0, 10) + "T12:00:00"); return isNaN(x) ? "" : x.toLocaleDateString("fr-FR"); };
-  var mode = "in", sess = null, filter = "all", data = [];
+  var sess = null, filter = "all", data = [];
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-  function show(id) { ["stLoading", "stAuth", "stReset", "stError", "stDash"].forEach(function (s) { $(s).hidden = s !== id; }); $("who").hidden = id !== "stDash"; }
-  function say(id, txt, bad) { var m = $(id); m.textContent = txt || ""; m.hidden = !txt; m.className = "msg" + (bad ? " bad" : ""); }
+  function show(id) { ["stLoading", "stError", "stDash"].forEach(function (s) { $(s).hidden = s !== id; }); $("who").hidden = id !== "stDash"; }
   function fail(title, msg, retry) { $("errTitle").textContent = title; $("errMsg").textContent = msg; $("errRetry").onclick = retry || function () { location.reload(); }; show("stError"); }
 
   /* ---------- session ---------- */
@@ -30,15 +30,6 @@
     var j = null; try { j = await r.json(); } catch (e) { /* corps vide */ }
     return { ok: r.ok, status: r.status, json: j };
   }
-  function errText(r) {
-    var m = String((r.json && (r.json.msg || r.json.message || r.json.error_description || r.json.error)) || "");
-    if (/invalid login|invalid_credentials/i.test(m)) return "E-mail ou mot de passe incorrect.";
-    if (/not confirmed/i.test(m)) return "Confirmez d'abord votre adresse e-mail (message envoyé à la création du compte).";
-    if (/already|registered/i.test(m)) return "Un compte existe déjà avec cette adresse. Connectez-vous ou utilisez « Mot de passe oublié ».";
-    if (/password/i.test(m) && /(short|least|weak|6|8)/i.test(m)) return "Mot de passe trop court ou trop simple (8 caractères minimum).";
-    if (/rate|too many|over_email/i.test(m) || r.status === 429) return "Trop de tentatives. Patientez quelques minutes.";
-    return "Opération impossible pour le moment. Réessayez dans un instant.";
-  }
   async function ensureToken() {
     if (!sess) return "";
     if (Date.now() < sess.expires_at) return sess.access_token;
@@ -47,48 +38,11 @@
     save(toSession(r.json)); return sess.access_token;
   }
 
-  /* ---------- connexion / création de compte ---------- */
-  function setMode(m) {
-    mode = m; $("tabIn").setAttribute("aria-selected", String(m === "in")); $("tabUp").setAttribute("aria-selected", String(m === "up"));
-    $("authTitle").textContent = m === "in" ? "Connexion" : "Créer mon compte"; $("aSubmit").textContent = m === "in" ? "Me connecter" : "Créer mon compte";
-    $("aPass").autocomplete = m === "in" ? "current-password" : "new-password"; $("aHint").hidden = m === "in"; $("forgotBtn").hidden = m !== "in"; say("aMsg", "");
-  }
-  async function submitAuth(ev) {
-    ev.preventDefault(); say("aMsg", "");
-    var mail = $("aMail").value.trim(), pass = $("aPass").value;
-    if (!/^\S+@\S+\.\S+$/.test(mail)) return say("aMsg", "Saisissez une adresse e-mail valide.", true);
-    if (pass.length < 8) return say("aMsg", "Le mot de passe doit contenir au moins 8 caractères.", true);
-    $("aSubmit").disabled = true;
-    try {
-      if (mode === "in") {
-        var r = await api("/auth/v1/token?grant_type=password", { body: { email: mail, password: pass } });
-        if (!r.ok) return say("aMsg", errText(r), true);
-        save(toSession(r.json)); await dashboard();
-      } else {
-        var u = await api("/auth/v1/signup?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { body: { email: mail, password: pass } });
-        if (!u.ok) return say("aMsg", errText(u), true);
-        if (u.json && u.json.access_token) { save(toSession(u.json)); await dashboard(); }
-        else say("aMsg", "Compte créé. Un e-mail de confirmation vient de vous être envoyé : cliquez sur le lien qu'il contient, puis connectez-vous.");
-      }
-    } catch (e) { say("aMsg", "Connexion impossible. Vérifiez votre connexion internet.", true); }
-    finally { $("aSubmit").disabled = false; }
-  }
-  async function forgot() {
-    var mail = $("aMail").value.trim(); if (!/^\S+@\S+\.\S+$/.test(mail)) return say("aMsg", "Saisissez d'abord votre adresse e-mail ci-dessus.", true);
-    try { await api("/auth/v1/recover?redirect_to=" + encodeURIComponent(location.origin + location.pathname), { body: { email: mail } }); } catch (e) { /* message neutre ci-dessous */ }
-    say("aMsg", "Si un compte existe avec cette adresse, un e-mail de réinitialisation vient d'être envoyé.");
-  }
-  async function submitReset(ev) {
-    ev.preventDefault(); var p = $("rPass").value; if (p.length < 8) return say("rMsg", "Au moins 8 caractères.", true);
-    var t = await ensureToken(); if (!t) return say("rMsg", "Le lien a expiré. Refaites une demande de réinitialisation.", true);
-    var r = await api("/auth/v1/user", { method: "PUT", token: t, body: { password: p } });
-    if (!r.ok) return say("rMsg", errText(r), true);
-    await dashboard();
-  }
+  function toLogin() { if (CFG.loginUrl) location.replace(CFG.loginUrl); else fail("Connexion requise", "Connectez-vous depuis le site Pilot pour accéder à votre espace.", function () { location.reload(); }); }
   async function logout() {
     var t = sess && sess.access_token; clear(); data = [];
     if (t) { try { await api("/auth/v1/logout", { token: t }); } catch (e) { /* session locale déjà effacée */ } }
-    $("aPass").value = ""; setMode("in"); show("stAuth");
+    toLogin();
   }
 
   /* ---------- tableau de bord ---------- */
@@ -160,10 +114,10 @@
   }
   async function dashboard() {
     show("stLoading");
-    var t = await ensureToken(); if (!t) { show("stAuth"); return; }
+    var t = await ensureToken(); if (!t) return toLogin();
     var r;
     try { r = await api("/rest/v1/rpc/client_dashboard", { token: t, body: {} }); } catch (e) { return fail("Connexion impossible", "Vérifiez votre connexion internet puis réessayez.", dashboard); }
-    if (r.status === 401) { clear(); setMode("in"); say("aMsg", "Votre session a expiré. Reconnectez-vous.", true); return show("stAuth"); }
+    if (r.status === 401) { clear(); return toLogin(); }
     if (!r.ok || !Array.isArray(r.json)) return fail("Espace indisponible", "Impossible d'afficher votre espace pour le moment. Réessayez dans quelques instants.", dashboard);
     data = r.json; filter = "all"; var mail = sess.email || emailOf(sess.access_token);
     $("whoMail").textContent = mail; $("hello").textContent = "Bonjour"; $("helloSub").textContent = data.length ? "Voici l'ensemble de vos entreprises, devis, factures, chantiers et documents." : "Bienvenue dans votre espace.";
@@ -172,18 +126,16 @@
 
   /* ---------- démarrage ---------- */
   async function init() {
-    $("tabIn").addEventListener("click", function () { setMode("in"); }); $("tabUp").addEventListener("click", function () { setMode("up"); });
-    $("authForm").addEventListener("submit", submitAuth); $("forgotBtn").addEventListener("click", forgot); $("resetForm").addEventListener("submit", submitReset); $("outBtn").addEventListener("click", logout);
+    $("outBtn").addEventListener("click", logout);
     if (!base || !CFG.supabaseAnonKey) return fail("Espace non configuré", "Ce site n'est pas encore relié à Pilot.", function () { location.reload(); });
     var h = new URLSearchParams(location.hash.replace(/^#/, "")), tk = h.get("access_token");
-    if (tk) { // retour de la connexion Pilot, du lien de confirmation ou de réinitialisation
-      var type = h.get("type"); save({ access_token: tk, refresh_token: h.get("refresh_token") || "", expires_at: Date.now() + (Number(h.get("expires_in")) || 3600) * 1000 - 30000, email: emailOf(tk) });
+    if (tk) { // arrivée depuis la connexion du site principal
+      save({ access_token: tk, refresh_token: h.get("refresh_token") || "", expires_at: Date.now() + (Number(h.get("expires_in")) || 3600) * 1000 - 30000, email: emailOf(tk) });
       history.replaceState(null, "", location.pathname + location.search);
-      if (type === "recovery") return show("stReset");
       return dashboard();
     }
     var s = stored(); if (s && s.access_token) { sess = s; return dashboard(); }
-    setMode("in"); show("stAuth");
+    toLogin();
   }
   init();
 })();

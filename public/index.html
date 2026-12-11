@@ -4,38 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Espace client · Pilot</title>
-<meta name="description" content="Votre espace personnel : vos entreprises, devis, factures, chantiers et documents.">
+<meta name="description" content="Votre espace personnel : les devis, factures et documents que vos entreprises vous envoient.">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#14253f">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <a class="skip" href="#main">Aller au contenu</a>
-<header class="top"><div class="wrap bar"><span class="brand"><span class="logo" aria-hidden="true">P</span><span>Espace client</span></span><div class="who" id="who" hidden><span id="whoMail" class="mut"></span><button type="button" id="outBtn" class="btn ghost sm">Se déconnecter</button></div></div></header>
-<main id="main" class="wrap" aria-live="polite">
-  <section id="stLoading" class="card center" hidden><div class="spin" aria-hidden="true"></div><p>Chargement…</p></section>
+<section id="stLoading" class="boot"><div><div class="spin" aria-hidden="true"></div><p>Chargement de votre espace…</p></div></section>
+<section id="stError" class="boot" hidden><div class="panel"><h1 id="errTitle">Un problème est survenu</h1><p id="errMsg" class="mut"></p><p><button type="button" class="btn" id="errRetry">Réessayer</button></p></div></section>
 
-
-
-  <section id="stError" class="card center" hidden>
-    <h1 id="errTitle">Un problème est survenu</h1>
-    <p id="errMsg" class="mut"></p>
-    <p><button type="button" class="btn ghost" id="errRetry">Réessayer</button></p>
-  </section>
-
-  <div id="stDash" hidden>
-    <section class="card hero"><h1 id="hello">Bonjour</h1><p class="mut" id="helloSub"></p></section>
-    <section class="tiles" id="tiles" aria-label="Résumé"></section>
-    <nav class="chips" id="coFilter" aria-label="Filtrer par entreprise" hidden></nav>
-    <div id="cos"></div>
-    <section class="card" id="stNone" hidden><h2>Aucune entreprise pour le moment</h2><p class="mut">Aucune entreprise ne vous a encore ouvert d'accès avec cette adresse e-mail. Vérifiez que vous utilisez bien l'adresse communiquée à votre entreprise, ou demandez-lui d'ouvrir votre espace.</p></section>
+<div class="shell" id="shell" hidden>
+  <aside class="side" aria-label="Menu">
+    <div class="brand"><span class="logo" aria-hidden="true">P</span><span>Espace client</span></div>
+    <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
+    <div class="folders" id="folderBox" hidden><h2>Dossiers</h2><div id="folders"></div></div>
+    <div class="side-foot"><span class="who" id="whoMail"></span><div class="foot-btns"><button type="button" class="ghost" id="themeBtn" aria-label="Changer de thème"></button><button type="button" class="ghost" id="outBtn">Se déconnecter</button></div></div>
+  </aside>
+  <div class="col">
+    <header class="topbar"><span class="brand"><span class="logo" aria-hidden="true">P</span><span>Espace client</span></span><span class="who" id="whoMail2"></span><button type="button" class="ghost" id="outBtn2">Quitter</button></header>
+    <main id="main" tabindex="-1"></main>
   </div>
-</main>
-<footer class="wrap foot"><p>Espace client fourni avec Pilot. Vous ne voyez que les informations que chaque entreprise a choisi de partager avec vous.</p></footer>
+  <nav class="tabbar" id="tabbar" aria-label="Navigation"></nav>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden></aside>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="config.js?v=4"></script>
-<script src="app.js?v=4" defer></script>
+<script src="app.js?v=5" defer></script>
 </body>
 </html>
